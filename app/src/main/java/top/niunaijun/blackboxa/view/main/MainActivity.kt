@@ -644,7 +644,8 @@ class MainActivity : LoadingActivity() {
 
     /** 更新内容按 增加 / 优化 / 删除 三段排：三个小标题加粗，其余原样；没有三段的老版本说明直接原样显示。 */
     private fun formatUpdateBody(body: String): CharSequence {
-        val lines = body.lines()
+        // 更新弹窗不再显示“可直接覆盖安装，不用卸载”这行（2026-12-01 她点名去掉）
+        val lines = body.lines().filter { it.trim() != "可直接覆盖安装，不用卸载" }
         val hasSections = lines.any {
             val t = it.trim()
             t == "增加：" || t == "优化：" || t == "删除："
