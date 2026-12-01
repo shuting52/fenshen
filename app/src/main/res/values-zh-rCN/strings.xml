@@ -41,6 +41,14 @@
     <string name="app_remove">卸载应用</string>
     <string name="app_shortcut">创建快捷方式</string>
     <string name="app_rename">重命名</string>
+    <string name="app_set_invite">设置邀请码</string>
+    <string name="invite_code_hint">邀请码，如 VUCJS5</string>
+    <string name="invite_remaining_hint">剩余次数，0 = 已满额</string>
+    <string name="invite_dialog_hint">只设一次，之后一直留着；留空不改已存的。</string>
+    <string name="invite_copied">邀请码已复制</string>
+    <string name="invite_full">邀请已满</string>
+    <string name="invite_display">邀请码 %1$s · 剩余 %2$s 次</string>
+    <string name="invite_empty">邀请码 — · 剩余 —</string>
     <string name="update_download">去下载</string>
     <string name="clone_count_title">分身数量</string>
     <string name="clone_count_hint">输入要创建的分身个数（1-30）</string>

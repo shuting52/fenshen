@@ -58,6 +58,13 @@ object CloneSpace {
             prefs.all.keys
                 .filter { it.startsWith("CloneAppName|$spaceId|$cloneUserId|") }
                 .forEach { remove(it) }
+            // 邀请码同理：id 复用后新克隆不能继承旧码和旧剩余次数
+            prefs.all.keys
+                .filter {
+                    it.startsWith("InviteCode|$spaceId|$cloneUserId|") ||
+                        it.startsWith("InviteRemaining|$spaceId|$cloneUserId|")
+                }
+                .forEach { remove(it) }
         }
         return spaceId
     }
@@ -74,6 +81,12 @@ object CloneSpace {
             members.forEach { remove("CloneOwner_$it") }
             prefs.all.keys
                 .filter { it.startsWith("CloneAppName|$spaceId|") }
+                .forEach { remove(it) }
+            prefs.all.keys
+                .filter {
+                    it.startsWith("InviteCode|$spaceId|") ||
+                        it.startsWith("InviteRemaining|$spaceId|")
+                }
                 .forEach { remove(it) }
         }
     }

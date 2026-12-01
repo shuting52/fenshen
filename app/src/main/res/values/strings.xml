@@ -42,6 +42,14 @@
     <string name="app_remove">Uninstall App</string>
     <string name="app_shortcut">Create Shortcut</string>
     <string name="app_rename">Rename</string>
+    <string name="app_set_invite">Set invite code</string>
+    <string name="invite_code_hint">Invite code, e.g. VUCJS5</string>
+    <string name="invite_remaining_hint">Remaining uses, 0 = full</string>
+    <string name="invite_dialog_hint">Set once and it stays. Blank fields leave saved values unchanged.</string>
+    <string name="invite_copied">Invite code copied</string>
+    <string name="invite_full">Invite full</string>
+    <string name="invite_display">Invite %1$s · %2$s left</string>
+    <string name="invite_empty">Invite — · — left</string>
     <string name="update_download">Download</string>
     <string name="clone_count_title">Clone count</string>
     <string name="clone_count_hint">How many clones (1-30)</string>

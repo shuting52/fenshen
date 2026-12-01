@@ -1,13 +1,19 @@
 package top.niunaijun.blackboxa.view.apps
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import cbfg.rvadapter.RVHolder
 import cbfg.rvadapter.RVHolderFactory
 import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.CrashLog
+import top.niunaijun.blackboxa.app.InviteCode
 import top.niunaijun.blackboxa.bean.AppInfo
 import top.niunaijun.blackboxa.databinding.ItemAppBinding
+import top.niunaijun.blackboxa.util.toast
 import top.niunaijun.blackboxa.view.sakuga.SakugaFX
 
 /**
@@ -17,7 +23,7 @@ import top.niunaijun.blackboxa.view.sakuga.SakugaFX
  * @CreateDate: 2021/4/29 21:52
  */
 
-class AppsAdapter : RVHolderFactory() {
+class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
 
     private var firstBindLogged = false
 
@@ -56,6 +62,30 @@ class AppsAdapter : RVHolderFactory() {
             }
             binding.icon.setImageDrawable(item.icon)
             binding.name.text = item.name
+            // 邀请码行（照搬叠号卡片）：只有 Muse 分身显；点一下复制码；满额只显“邀请已满”。
+            if (InviteCode.isMuseClone(item.packageName, item.name)) {
+                val invite = InviteCode.getInvite(spaceId, item.userId, item.packageName)
+                binding.invite.visibility = View.VISIBLE
+                binding.invite.text =
+                    InviteCode.displayText(itemView.context, invite.code, invite.remaining)
+                binding.invite.setTextColor(
+                    ContextCompat.getColor(
+                        itemView.context,
+                        if (InviteCode.isFull(invite.remaining)) R.color.acc else R.color.dim
+                    )
+                )
+                binding.invite.setOnClickListener {
+                    val code = invite.code?.trim()
+                    if (!code.isNullOrEmpty() && !InviteCode.isFull(invite.remaining)) {
+                        val cm = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("invite", code))
+                        toast(R.string.invite_copied)
+                    }
+                }
+            } else {
+                binding.invite.visibility = View.GONE
+                binding.invite.setOnClickListener(null)
+            }
             if(item.isXpModule){
                 binding.cornerLabel.visibility = View.VISIBLE
             }else{

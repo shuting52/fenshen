@@ -1,6 +1,7 @@
 package top.niunaijun.blackboxa.view.apps
 
 import android.graphics.Point
+import android.widget.EditText
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.LayoutInflater
@@ -16,11 +17,13 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import cbfg.rvadapter.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
+import com.afollestad.materialdialogs.customview.customView
 import com.afollestad.materialdialogs.input.input
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.CloneSpace
+import top.niunaijun.blackboxa.app.InviteCode
 import top.niunaijun.blackboxa.app.CrashLog
 import top.niunaijun.blackboxa.app.CloneEscape
 import top.niunaijun.blackboxa.bean.AppInfo
@@ -90,7 +93,7 @@ class AppsFragment : Fragment() {
         CrashLog.bread("AppsFragment onCreateView userId=$userID")
         viewBinding.stateView.showEmpty()
 
-        appsAdapter = AppsAdapter()
+        appsAdapter = AppsAdapter(userID)
         appsAdapter.onSelectionChanged = { updateBatchBar() }
         mAdapter =
             RVAdapter<AppInfo>(requireContext(), appsAdapter).bind(viewBinding.recyclerView)
@@ -286,6 +289,9 @@ class AppsFragment : Fragment() {
             }
             popupMenu = PopupMenu(requireContext(),view).also {
                 it.inflate(R.menu.app_menu)
+                // 设置邀请码只给 Muse 分身（2.3.36 的教训：Muse 专属入口别往所有应用上挂）
+                it.menu.findItem(R.id.app_set_invite).isVisible =
+                    InviteCode.isMuseClone(data.packageName, data.name)
                 it.setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         R.id.app_remove -> {
@@ -314,6 +320,10 @@ class AppsFragment : Fragment() {
 
                         R.id.app_rename -> {
                             showRenameDialog(data)
+                        }
+
+                        R.id.app_set_invite -> {
+                            showInviteDialog(data)
                         }
 
                         R.id.app_batch_delete -> {
@@ -436,6 +446,27 @@ class AppsFragment : Fragment() {
                 viewModel.getInstalledApps(userID)
             }
             positiveButton(R.string.done)
+            negativeButton(R.string.cancel)
+        }
+    }
+
+    /** 邀请码设置：码 + 剩余次数，只设一次就留住；留空不改已存的（照搬叠号 0.2.24）。 */
+    private fun showInviteDialog(info: AppInfo) {
+        val current = InviteCode.getInvite(userID, info.userId, info.packageName)
+        MaterialDialog(requireContext()).show {
+            title(R.string.app_set_invite)
+            message(R.string.invite_dialog_hint)
+            customView(R.layout.dialog_invite)
+            val codeInput = findViewById<EditText>(R.id.invite_code_input)
+            val remainingInput = findViewById<EditText>(R.id.invite_remaining_input)
+            codeInput.setText(current.code ?: "")
+            current.remaining?.let { remainingInput.setText(it.toString()) }
+            positiveButton(R.string.done) {
+                val code = codeInput.text.toString()
+                val remaining = remainingInput.text.toString().trim().toIntOrNull()
+                InviteCode.setInvite(userID, info.userId, info.packageName, code, remaining)
+                viewModel.getInstalledApps(userID)
+            }
             negativeButton(R.string.cancel)
         }
     }
