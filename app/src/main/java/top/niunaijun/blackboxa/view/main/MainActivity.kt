@@ -47,6 +47,7 @@ import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.App
 import top.niunaijun.blackboxa.app.AppManager
 import top.niunaijun.blackboxa.app.CloneSpace
+import top.niunaijun.blackboxa.app.DiehaoUsage
 import top.niunaijun.blackboxa.app.CrashLog
 import top.niunaijun.blackboxa.databinding.ActivityMainBinding
 import top.niunaijun.blackboxa.util.InjectionUtil
@@ -637,6 +638,7 @@ class MainActivity : LoadingActivity() {
         menu.add(0, R.id.main_gms, 0, getString(R.string.gms_manager))
         menu.add(0, R.id.fake_location, 0, getString(R.string.fake_location))
         menu.add(0, R.id.main_refresh_process, 0, getString(R.string.refresh_process))
+        menu.add(0, R.id.main_refresh_usage, 0, getString(R.string.refresh_usage))
         menu.add(0, R.id.main_check_update, 0, getString(R.string.check_update))
         menu.add(0, R.id.main_delete_space, 0, getString(R.string.delete_space))
         SakugaMenu.show(anchor, menu) { item -> onOptionsItemSelected(item) }
@@ -685,6 +687,16 @@ class MainActivity : LoadingActivity() {
             R.id.main_refresh_process -> {
                 BXposedManager.get().killAllProcesses()
                 toast(R.string.refresh_process_done)
+            }
+
+            R.id.main_refresh_usage -> {
+                DiehaoUsage.fetch(this, force = true) { ok ->
+                    runOnUiThread {
+                        toast(if (ok) R.string.usage_refreshed else R.string.usage_refresh_failed)
+                        val frag = fragmentList.getOrNull(viewBinding.viewPager.currentItem)
+                        frag?.refreshApps()
+                    }
+                }
             }
 
             R.id.main_check_update -> {

@@ -33,6 +33,15 @@
     <string name="app_shortcut">創建快捷方式</string>
     <string name="app_rename">重新命名</string>
     <string name="app_set_invite">設定邀請碼</string>
+    <string name="app_link_usage">關聯疊號賬號</string>
+    <string name="refresh_usage">刷新額度</string>
+    <string name="usage_fetching">正在拉取疊號數據，稍後再試</string>
+    <string name="usage_refresh_failed">拉取失敗，檢查網絡後重試</string>
+    <string name="usage_refreshed">額度已更新</string>
+    <string name="quota_used">已用 %1$d%%</string>
+    <string name="quota_extra">額外 %1$s</string>
+    <string name="link_usage_title">關聯疊號賬號</string>
+    <string name="link_usage_none">不關聯（只用手填邀請碼）</string>
     <string name="invite_code_hint">邀請碼，如 VUCJS5</string>
     <string name="invite_remaining_hint">剩餘次數，0 = 已滿額</string>
     <string name="invite_dialog_hint">只設一次，之後一直留著；留空不改已存的。</string>

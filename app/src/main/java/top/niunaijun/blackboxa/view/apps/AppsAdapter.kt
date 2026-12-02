@@ -10,6 +10,7 @@ import cbfg.rvadapter.RVHolder
 import cbfg.rvadapter.RVHolderFactory
 import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.CrashLog
+import top.niunaijun.blackboxa.app.DiehaoUsage
 import top.niunaijun.blackboxa.app.InviteCode
 import top.niunaijun.blackboxa.bean.AppInfo
 import top.niunaijun.blackboxa.databinding.ItemAppBinding
@@ -55,6 +56,26 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
             }
         }
 
+        /** 邀请码行（照搬叠号卡片）：点一下复制码；满额只显“邀请已满”。 */
+        private fun bindInviteLine(code: String?, remaining: Int?) {
+            binding.invite.visibility = View.VISIBLE
+            binding.invite.text = InviteCode.displayText(itemView.context, code, remaining)
+            binding.invite.setTextColor(
+                ContextCompat.getColor(
+                    itemView.context,
+                    if (InviteCode.isFull(remaining)) R.color.acc else R.color.dim
+                )
+            )
+            binding.invite.setOnClickListener {
+                val clean = code?.trim()
+                if (!clean.isNullOrEmpty() && !InviteCode.isFull(remaining)) {
+                    val cm = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("invite", clean))
+                    toast(R.string.invite_copied)
+                }
+            }
+        }
+
         override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
             if (!firstBindLogged) {
                 firstBindLogged = true
@@ -62,27 +83,57 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
             }
             binding.icon.setImageDrawable(item.icon)
             binding.name.text = item.name
-            // 邀请码行（照搬叠号卡片）：只有 Muse 分身显；点一下复制码；满额只显“邀请已满”。
+            // 额度 + 邀请码：关联了叠号账号就用导出的数据自动显；没关联就用手填的邀请码。
             if (InviteCode.isMuseClone(item.packageName, item.name)) {
-                val invite = InviteCode.getInvite(spaceId, item.userId, item.packageName)
-                binding.invite.visibility = View.VISIBLE
-                binding.invite.text =
-                    InviteCode.displayText(itemView.context, invite.code, invite.remaining)
-                binding.invite.setTextColor(
-                    ContextCompat.getColor(
-                        itemView.context,
-                        if (InviteCode.isFull(invite.remaining)) R.color.acc else R.color.dim
-                    )
-                )
-                binding.invite.setOnClickListener {
-                    val code = invite.code?.trim()
-                    if (!code.isNullOrEmpty() && !InviteCode.isFull(invite.remaining)) {
-                        val cm = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("invite", code))
-                        toast(R.string.invite_copied)
+                val linked = DiehaoUsage.accountFor(itemView.context, spaceId, item.userId, item.packageName)
+                if (linked != null) {
+                    if (linked.usedPct >= 0) {
+                        binding.quotaBar.visibility = View.VISIBLE
+                        binding.quotaBar.progress = linked.usedPct
+                        binding.quotaText.visibility = View.VISIBLE
+                        binding.quotaText.text = itemView.context.getString(R.string.quota_used, linked.usedPct)
+                    } else {
+                        binding.quotaBar.visibility = View.GONE
+                        binding.quotaText.visibility = View.GONE
                     }
+                    val extra = if (linked.additionalLeft.isNotBlank())
+                        itemView.context.getString(R.string.quota_extra, linked.additionalLeft) else ""
+                    val line2 = listOf(linked.resetText, extra)
+                        .filter { it.isNotBlank() }.joinToString(" · ")
+                    if (line2.isNotBlank()) {
+                        binding.quotaText2.visibility = View.VISIBLE
+                        binding.quotaText2.text = line2
+                    } else {
+                        binding.quotaText2.visibility = View.GONE
+                    }
+                    bindInviteLine(linked.inviteCode, linked.inviteRemaining)
+                    // 头像角标：异步拉，拉到就贴；复用时用 tag 拦住串位。
+                    binding.avatarBadge.visibility = View.GONE
+                    if (!linked.avatarUrl.isNullOrBlank()) {
+                        binding.avatarBadge.tag = linked.emailSha256
+                        Thread {
+                            val d = DiehaoUsage.getAvatarBitmap(itemView.context, linked)
+                            if (d != null) itemView.post {
+                                if (binding.avatarBadge.tag == linked.emailSha256) {
+                                    binding.avatarBadge.setImageDrawable(d)
+                                    binding.avatarBadge.visibility = View.VISIBLE
+                                }
+                            }
+                        }.start()
+                    }
+                } else {
+                    binding.quotaBar.visibility = View.GONE
+                    binding.quotaText.visibility = View.GONE
+                    binding.quotaText2.visibility = View.GONE
+                    binding.avatarBadge.visibility = View.GONE
+                    val invite = InviteCode.getInvite(spaceId, item.userId, item.packageName)
+                    bindInviteLine(invite.code, invite.remaining)
                 }
             } else {
+                binding.quotaBar.visibility = View.GONE
+                binding.quotaText.visibility = View.GONE
+                binding.quotaText2.visibility = View.GONE
+                binding.avatarBadge.visibility = View.GONE
                 binding.invite.visibility = View.GONE
                 binding.invite.setOnClickListener(null)
             }

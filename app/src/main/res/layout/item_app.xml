@@ -43,6 +43,13 @@
                     app:text="XP"
                     app:text_color="@color/white"
                     app:text_size="8sp" />
+
+            <ImageView
+                    android:id="@+id/avatar_badge"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="bottom|end"
+                    android:visibility="gone" />
         </FrameLayout>
 
         <TextView
@@ -62,6 +69,35 @@
                 android:paddingBottom="2dp"
                 android:gravity="center"
                 android:maxLines="2"
+                android:textColor="@color/dim"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
+        <ProgressBar
+                android:id="@+id/quota_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="4dp"
+                android:max="100"
+                android:progressDrawable="@drawable/bg_sakuga_progress"
+                android:visibility="gone" />
+
+        <TextView
+                android:id="@+id/quota_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:textColor="@color/dim"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
+        <TextView
+                android:id="@+id/quota_text2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
                 android:textColor="@color/dim"
                 android:textSize="10sp"
                 android:visibility="gone" />

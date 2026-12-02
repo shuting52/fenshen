@@ -43,6 +43,15 @@
     <string name="app_shortcut">Create Shortcut</string>
     <string name="app_rename">Rename</string>
     <string name="app_set_invite">Set invite code</string>
+    <string name="app_link_usage">Link diehao account</string>
+    <string name="refresh_usage">Refresh usage</string>
+    <string name="usage_fetching">Fetching diehao data, try again shortly</string>
+    <string name="usage_refresh_failed">Refresh failed, check network and retry</string>
+    <string name="usage_refreshed">Usage updated</string>
+    <string name="quota_used">Used %1$d%%</string>
+    <string name="quota_extra">Extra %1$s</string>
+    <string name="link_usage_title">Link diehao account</string>
+    <string name="link_usage_none">Not linked (manual invite code only)</string>
     <string name="invite_code_hint">Invite code, e.g. VUCJS5</string>
     <string name="invite_remaining_hint">Remaining uses, 0 = full</string>
     <string name="invite_dialog_hint">Set once and it stays. Blank fields leave saved values unchanged.</string>

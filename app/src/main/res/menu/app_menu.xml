@@ -11,5 +11,6 @@
     <item android:id="@+id/app_shortcut" android:title="@string/app_shortcut"/>
     <item android:id="@+id/app_rename" android:title="@string/app_rename"/>
     <item android:id="@+id/app_set_invite" android:title="@string/app_set_invite"/>
+    <item android:id="@+id/app_link_usage" android:title="@string/app_link_usage"/>
     <item android:id="@+id/app_batch_delete" android:title="@string/batch_delete"/>
 </menu>

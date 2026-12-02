@@ -22,7 +22,9 @@ import com.afollestad.materialdialogs.input.input
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackboxa.R
+import androidx.appcompat.app.AlertDialog
 import top.niunaijun.blackboxa.app.CloneSpace
+import top.niunaijun.blackboxa.app.DiehaoUsage
 import top.niunaijun.blackboxa.app.InviteCode
 import top.niunaijun.blackboxa.app.CrashLog
 import top.niunaijun.blackboxa.app.CloneEscape
@@ -292,6 +294,8 @@ class AppsFragment : Fragment() {
                 // 设置邀请码只给 Muse 分身（2.3.36 的教训：Muse 专属入口别往所有应用上挂）
                 it.menu.findItem(R.id.app_set_invite).isVisible =
                     InviteCode.isMuseClone(data.packageName, data.name)
+                it.menu.findItem(R.id.app_link_usage).isVisible =
+                    InviteCode.isMuseClone(data.packageName, data.name)
                 it.setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         R.id.app_remove -> {
@@ -326,6 +330,10 @@ class AppsFragment : Fragment() {
                             showInviteDialog(data)
                         }
 
+                        R.id.app_link_usage -> {
+                            showLinkUsageDialog(data)
+                        }
+
                         R.id.app_batch_delete -> {
                             enterSelectionMode(data, view)
                         }
@@ -339,6 +347,10 @@ class AppsFragment : Fragment() {
     }
     private fun initData() {
         viewBinding.stateView.showLoading()
+        // 进页就拉一次叠号导出的数据（1 小时节流），拉到了就刷新卡片
+        DiehaoUsage.fetch(requireContext(), force = false) { ok ->
+            if (ok) activity?.runOnUiThread { if (isAdded) viewModel.getInstalledApps(userID) }
+        }
         viewModel.getInstalledApps(userID)
         viewModel.appsLiveData.observe(viewLifecycleOwner) {
 
@@ -448,6 +460,45 @@ class AppsFragment : Fragment() {
             positiveButton(R.string.done)
             negativeButton(R.string.cancel)
         }
+    }
+
+    /** 刷新当前页的分身列表（给 ⋮ 菜单的“刷新额度”用）。 */
+    fun refreshApps() {
+        if (!isAdded) return
+        viewModel.getInstalledApps(userID)
+    }
+
+    /** 关联叠号账号：从 diehao-usage.json 的账号里挑一个绑到这个分身上，额度和邀请码就自动显了。 */
+    private fun showLinkUsageDialog(info: AppInfo) {
+        val accounts = DiehaoUsage.getAccounts(requireContext())
+        if (accounts.isEmpty()) {
+            toast(R.string.usage_fetching)
+            DiehaoUsage.fetch(requireContext(), force = true) { ok ->
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    if (ok) showLinkUsageDialog(info) else toast(R.string.usage_refresh_failed)
+                }
+            }
+            return
+        }
+        val current = DiehaoUsage.getLinkedSha256(requireContext(), userID, info.userId, info.packageName)
+        val labels = ArrayList<String>()
+        labels.add(getString(R.string.link_usage_none))
+        for (a in accounts) {
+            val used = if (a.usedPct >= 0) "已用 ${a.usedPct}%" else ""
+            labels.add(if (used.isEmpty()) a.emailMasked else "${a.emailMasked} · $used")
+        }
+        val checked = accounts.indexOfFirst { it.emailSha256 == current }.let { if (it < 0) 0 else it + 1 }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.link_usage_title)
+            .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
+                val sha = if (which == 0) null else accounts[which - 1].emailSha256
+                DiehaoUsage.setLinkedSha256(requireContext(), userID, info.userId, info.packageName, sha)
+                viewModel.getInstalledApps(userID)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     /** 邀请码设置：码 + 剩余次数，只设一次就留住；留空不改已存的（照搬叠号 0.2.24）。 */
