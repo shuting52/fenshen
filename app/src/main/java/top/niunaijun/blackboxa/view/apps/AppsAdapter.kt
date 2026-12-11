@@ -56,8 +56,13 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
             }
         }
 
-        /** 邀请码行（照搬叠号卡片）：点一下复制码；满额只显“邀请已满”。 */
+        /** 邀请码行（照搬叠号卡片）：点一下复制码；满额只显“邀请已满”。没数据就不显这一行。 */
         private fun bindInviteLine(code: String?, remaining: Int?) {
+            if (code.isNullOrBlank() && remaining == null) {
+                binding.invite.visibility = View.GONE
+                binding.invite.setOnClickListener(null)
+                return
+            }
             binding.invite.visibility = View.VISIBLE
             binding.invite.text = InviteCode.displayText(itemView.context, code, remaining)
             binding.invite.setTextColor(
@@ -82,10 +87,14 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
                 CrashLog.bread("AppsAdapter first bind ${item.packageName}")
             }
             binding.icon.setImageDrawable(item.icon)
-            binding.name.text = item.name
-            // 额度 + 邀请码：关联了叠号账号就用导出的数据自动显；没关联就用手填的邀请码。
-            if (InviteCode.isMuseClone(item.packageName, item.name)) {
-                val linked = DiehaoUsage.accountFor(itemView.context, spaceId, item.userId, item.packageName)
+            // 额度 + 邀请码：关联了叠号账号就用导出的数据自动显，标题换成账号邮箱，不再是 Muse1 这种名字；
+            // 没关联就只显分身名 + 手填的邀请码（手填为空就不显邀请码行）。
+            val isMuse = InviteCode.isMuseClone(item.packageName, item.name)
+            val linked = if (isMuse)
+                DiehaoUsage.accountFor(itemView.context, spaceId, item.userId, item.packageName) else null
+            binding.name.text =
+                if (linked != null && linked.emailMasked.isNotBlank()) linked.emailMasked else item.name
+            if (isMuse) {
                 if (linked != null) {
                     if (linked.usedPct >= 0) {
                         binding.quotaBar.visibility = View.VISIBLE
