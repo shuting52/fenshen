@@ -12,6 +12,7 @@ import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.CrashLog
 import top.niunaijun.blackboxa.app.DiehaoUsage
 import top.niunaijun.blackboxa.app.InviteCode
+import top.niunaijun.blackboxa.app.MuseIdentity
 import top.niunaijun.blackboxa.bean.AppInfo
 import top.niunaijun.blackboxa.databinding.ItemAppBinding
 import top.niunaijun.blackboxa.util.toast
@@ -87,27 +88,35 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
                 CrashLog.bread("AppsAdapter first bind ${item.packageName}")
             }
             binding.icon.setImageDrawable(item.icon)
-            // 额度 + 邀请码：关联了叠号账号就用导出的数据自动显，标题换成账号邮箱，不再是 Muse1 这种名字；
-            // 没关联就只显分身名 + 手填的邀请码（手填为空就不显邀请码行）。
+            // 自动认账号：读分身数据里的明文身份，认出来标题就显账号信息，不再是 Muse1；
+            // 没登录的分身认不出来，只显分身名，什么空行都不显。
+            // 额度 + 邀请码走叠号导出文件：手动关联优先，其次邮箱自动匹配，其次 meta id 绑定。
             val isMuse = InviteCode.isMuseClone(item.packageName, item.name)
-            val linked = if (isMuse)
-                DiehaoUsage.accountFor(itemView.context, spaceId, item.userId, item.packageName) else null
-            binding.name.text =
-                if (linked != null && linked.emailMasked.isNotBlank()) linked.emailMasked else item.name
+            val identity = if (isMuse)
+                MuseIdentity.cached(itemView.context, spaceId, item.userId, item.packageName) else null
+            val account = if (!isMuse) null else
+                DiehaoUsage.accountFor(itemView.context, spaceId, item.userId, item.packageName)
+                    ?: identity?.email?.let { DiehaoUsage.accountByEmail(itemView.context, it) }
+                    ?: identity?.metaAccountId?.let { meta ->
+                        DiehaoUsage.getMetaBindSha(itemView.context, meta)
+                            ?.let { DiehaoUsage.accountBySha(itemView.context, it) }
+                    }
+            binding.name.text = identity?.email ?: identity?.username ?: identity?.name
+                ?: account?.emailMasked?.takeIf { it.isNotBlank() } ?: item.name
             if (isMuse) {
-                if (linked != null) {
-                    if (linked.usedPct >= 0) {
+                if (account != null) {
+                    if (account.usedPct >= 0) {
                         binding.quotaBar.visibility = View.VISIBLE
-                        binding.quotaBar.progress = linked.usedPct
+                        binding.quotaBar.progress = account.usedPct
                         binding.quotaText.visibility = View.VISIBLE
-                        binding.quotaText.text = itemView.context.getString(R.string.quota_used, linked.usedPct)
+                        binding.quotaText.text = itemView.context.getString(R.string.quota_used, account.usedPct)
                     } else {
                         binding.quotaBar.visibility = View.GONE
                         binding.quotaText.visibility = View.GONE
                     }
-                    val extra = if (linked.additionalLeft.isNotBlank())
-                        itemView.context.getString(R.string.quota_extra, linked.additionalLeft) else ""
-                    val line2 = listOf(linked.resetText, extra)
+                    val extra = if (account.additionalLeft.isNotBlank())
+                        itemView.context.getString(R.string.quota_extra, account.additionalLeft) else ""
+                    val line2 = listOf(account.resetText, extra)
                         .filter { it.isNotBlank() }.joinToString(" · ")
                     if (line2.isNotBlank()) {
                         binding.quotaText2.visibility = View.VISIBLE
@@ -115,28 +124,30 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
                     } else {
                         binding.quotaText2.visibility = View.GONE
                     }
-                    bindInviteLine(linked.inviteCode, linked.inviteRemaining)
-                    // 头像角标：异步拉，拉到就贴；复用时用 tag 拦住串位。
-                    binding.avatarBadge.visibility = View.GONE
-                    if (!linked.avatarUrl.isNullOrBlank()) {
-                        binding.avatarBadge.tag = linked.emailSha256
-                        Thread {
-                            val d = DiehaoUsage.getAvatarBitmap(itemView.context, linked)
-                            if (d != null) itemView.post {
-                                if (binding.avatarBadge.tag == linked.emailSha256) {
-                                    binding.avatarBadge.setImageDrawable(d)
-                                    binding.avatarBadge.visibility = View.VISIBLE
-                                }
-                            }
-                        }.start()
-                    }
+                    bindInviteLine(account.inviteCode, account.inviteRemaining)
                 } else {
                     binding.quotaBar.visibility = View.GONE
                     binding.quotaText.visibility = View.GONE
                     binding.quotaText2.visibility = View.GONE
-                    binding.avatarBadge.visibility = View.GONE
                     val invite = InviteCode.getInvite(spaceId, item.userId, item.packageName)
                     bindInviteLine(invite.code, invite.remaining)
+                }
+                // 头像角标：分身自己的头像优先，其次叠号导出的；异步拉，复用时用 tag 拦串位。
+                val avatarUrl = identity?.avatarUrl ?: account?.avatarUrl
+                val avatarKey = "muse_avatar_" + (identity?.metaAccountId ?: identity?.abraUserId
+                    ?: account?.emailSha256 ?: "")
+                binding.avatarBadge.visibility = View.GONE
+                if (!avatarUrl.isNullOrBlank()) {
+                    binding.avatarBadge.tag = avatarKey
+                    Thread {
+                        val d = DiehaoUsage.getAvatarBitmapForUrl(itemView.context, avatarKey, avatarUrl)
+                        if (d != null) itemView.post {
+                            if (binding.avatarBadge.tag == avatarKey) {
+                                binding.avatarBadge.setImageDrawable(d)
+                                binding.avatarBadge.visibility = View.VISIBLE
+                            }
+                        }
+                    }.start()
                 }
             } else {
                 binding.quotaBar.visibility = View.GONE

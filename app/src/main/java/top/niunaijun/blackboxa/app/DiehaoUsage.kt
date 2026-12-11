@@ -16,8 +16,9 @@ import java.net.URL
 /**
  * 叠号导出的数据：分身读 diehao-usage.json 自动显示额度和邀请码。
  * 文件由叠号那边写（仓库 shuting52/10-05landezhaole，diehao-usage.json）。
- * 分身自己读不到 Muse 的数据（已取证：额度和邀请码只放 Muse 进程内存、不落盘），只能读这个文件。
- * 分身和哪个账号对应靠长按菜单手动关联——Muse App 不把邮箱写盘，自动匹配做不到。
+ * 额度和邀请码只放 Muse 进程内存、不落盘（已取证），分身读不到，只能读这个文件。
+ * 分身登的是哪个号靠 MuseIdentity 读明文身份自动认（邮箱匹配 / meta id 绑定），
+ * 长按菜单手动关联是兜底和纠正入口。
  */
 object DiehaoUsage {
 
@@ -91,7 +92,28 @@ object DiehaoUsage {
 
     fun accountFor(context: Context, spaceId: Int, realUserId: Int, packageName: String): Account? {
         val sha = getLinkedSha256(context, spaceId, realUserId, packageName) ?: return null
-        return getAccounts(context).firstOrNull { it.emailSha256 == sha }
+        return accountBySha(context, sha)
+    }
+
+    fun accountBySha(context: Context, sha256: String): Account? =
+        getAccounts(context).firstOrNull { it.emailSha256 == sha256 }
+
+    /** 身份里读到的邮箱直接匹配叠号账号，不用手动关联。 */
+    fun accountByEmail(context: Context, email: String): Account? =
+        accountBySha(context, sha256Hex(email))
+
+    // meta_account_id -> emailSha256 绑定：手动关联过一次的账号，
+    // 同账号的其它分身靠 meta id 自动认，不用一个个绑。
+    private fun metaBindKey(metaAccountId: String) = "metaBind|$metaAccountId"
+
+    fun getMetaBindSha(context: Context, metaAccountId: String): String? =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(metaBindKey(metaAccountId), null)
+
+    fun setMetaBindSha(context: Context, metaAccountId: String, sha256: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putString(metaBindKey(metaAccountId), sha256)
+        }
     }
 
     /**
@@ -184,9 +206,12 @@ object DiehaoUsage {
     }
 
     /** 头像：远程拉一次就存 cacheDir，下次直接读盘；失败返回 null，调用方留默认图标。 */
-    fun getAvatarBitmap(context: Context, account: Account): Drawable? {
-        val url = account.avatarUrl?.takeIf { it.isNotBlank() } ?: return null
-        val file = File(context.cacheDir, "muse_avatar_${account.emailSha256}.jpg")
+    fun getAvatarBitmap(context: Context, account: Account): Drawable? =
+        getAvatarBitmapForUrl(context, "muse_avatar_${account.emailSha256}", account.avatarUrl)
+
+    fun getAvatarBitmapForUrl(context: Context, cacheKey: String, avatarUrl: String?): Drawable? {
+        val url = avatarUrl?.takeIf { it.isNotBlank() } ?: return null
+        val file = File(context.cacheDir, "$cacheKey.jpg")
         try {
             var bmp: Bitmap? = null
             if (file.exists()) {

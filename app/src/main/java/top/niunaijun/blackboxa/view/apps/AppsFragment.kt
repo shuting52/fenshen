@@ -26,6 +26,7 @@ import androidx.appcompat.app.AlertDialog
 import top.niunaijun.blackboxa.app.CloneSpace
 import top.niunaijun.blackboxa.app.DiehaoUsage
 import top.niunaijun.blackboxa.app.InviteCode
+import top.niunaijun.blackboxa.app.MuseIdentity
 import top.niunaijun.blackboxa.app.CrashLog
 import top.niunaijun.blackboxa.app.CloneEscape
 import top.niunaijun.blackboxa.bean.AppInfo
@@ -356,6 +357,18 @@ class AppsFragment : Fragment() {
 
             if (it != null) {
                 mAdapter.setItems(it)
+                // 自动认账号：后台扫每个 Muse 分身的明文身份，认出来就刷新卡片（缓存新鲜自动跳过）
+                context?.let { ctx ->
+                    for (info in it) {
+                        if (InviteCode.isMuseClone(info.packageName, info.name)) {
+                            MuseIdentity.scanAsync(ctx, userID, info.userId, info.packageName) {
+                                activity?.runOnUiThread {
+                                    if (isAdded) viewModel.getInstalledApps(userID)
+                                }
+                            }
+                        }
+                    }
+                }
                 if (it.isEmpty()) {
                     viewBinding.stateView.showEmpty()
                 } else {
@@ -468,6 +481,19 @@ class AppsFragment : Fragment() {
         viewModel.getInstalledApps(userID)
     }
 
+    /** 强制重扫本页 Muse 分身的账号身份（给 ⋮ 菜单的“刷新额度”用，刚登录完立刻认）。 */
+    fun rescanIdentities() {
+        if (!isAdded) return
+        val ctx = context ?: return
+        for (info in mAdapter.getItems()) {
+            if (InviteCode.isMuseClone(info.packageName, info.name)) {
+                MuseIdentity.scanAsync(ctx, userID, info.userId, info.packageName, force = true) {
+                    activity?.runOnUiThread { if (isAdded) viewModel.getInstalledApps(userID) }
+                }
+            }
+        }
+    }
+
     /** 关联叠号账号：从 diehao-usage.json 的账号里挑一个绑到这个分身上，额度和邀请码就自动显了。 */
     private fun showLinkUsageDialog(info: AppInfo) {
         val accounts = DiehaoUsage.getAccounts(requireContext())
@@ -494,6 +520,13 @@ class AppsFragment : Fragment() {
             .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
                 val sha = if (which == 0) null else accounts[which - 1].emailSha256
                 DiehaoUsage.setLinkedSha256(requireContext(), userID, info.userId, info.packageName, sha)
+                // 顺手把这个账号的 meta id 绑上：同账号的其它分身以后自动认，不用一个个绑
+                if (sha != null) {
+                    MuseIdentity.cached(requireContext(), userID, info.userId, info.packageName)
+                        ?.metaAccountId?.let { meta ->
+                            DiehaoUsage.setMetaBindSha(requireContext(), meta, sha)
+                        }
+                }
                 viewModel.getInstalledApps(userID)
                 dialog.dismiss()
             }

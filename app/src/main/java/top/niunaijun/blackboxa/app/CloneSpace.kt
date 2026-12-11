@@ -66,6 +66,8 @@ object CloneSpace {
                 }
                 .forEach { remove(it) }
         }
+        // 身份缓存同理清掉
+        MuseIdentity.clearByPrefix(App.getContext(), "id|$spaceId|$cloneUserId|")
         return spaceId
     }
 
@@ -89,6 +91,7 @@ object CloneSpace {
                 }
                 .forEach { remove(it) }
         }
+        MuseIdentity.clearByPrefix(App.getContext(), "id|$spaceId|")
     }
 
     /** 空间默认名：分身空间1️⃣、分身空间2️⃣…… */

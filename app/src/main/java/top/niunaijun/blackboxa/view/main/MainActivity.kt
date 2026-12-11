@@ -694,6 +694,7 @@ class MainActivity : LoadingActivity() {
                     runOnUiThread {
                         toast(if (ok) R.string.usage_refreshed else R.string.usage_refresh_failed)
                         val frag = fragmentList.getOrNull(viewBinding.viewPager.currentItem)
+                        frag?.rescanIdentities()
                         frag?.refreshApps()
                     }
                 }
