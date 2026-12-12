@@ -23,6 +23,8 @@ import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackboxa.R
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.edit
+import top.niunaijun.blackboxa.app.AppManager
 import top.niunaijun.blackboxa.app.CloneSpace
 import top.niunaijun.blackboxa.app.DiehaoUsage
 import top.niunaijun.blackboxa.app.InviteCode
@@ -105,6 +107,8 @@ class AppsFragment : Fragment() {
         viewBinding.recyclerView.layoutManager = GridLayoutManager(requireContext(), 4)
 
         val touchCallBack = AppsTouchCallBack { from, to ->
+            // 手动拖了就回到手动顺序，所见即所存
+            setSortMode("manual")
             onItemMove(from, to)
             viewModel.updateSortLiveData.postValue(true)
         }
@@ -356,7 +360,7 @@ class AppsFragment : Fragment() {
         viewModel.appsLiveData.observe(viewLifecycleOwner) {
 
             if (it != null) {
-                mAdapter.setItems(it)
+                mAdapter.setItems(sortedCopy(it))
                 // 自动认账号：后台扫每个 Muse 分身的明文身份，认出来就刷新卡片（缓存新鲜自动跳过）
                 context?.let { ctx ->
                     for (info in it) {
@@ -479,6 +483,70 @@ class AppsFragment : Fragment() {
     fun refreshApps() {
         if (!isAdded) return
         viewModel.getInstalledApps(userID)
+    }
+
+    // 排列：手动顺序（拖拽保存的）/ 按用量 / 按账号 / 按名字，按空间记住
+    private fun sortMode(): String =
+        AppManager.mRemarkSharedPreferences.getString("SortMode|$userID", "manual") ?: "manual"
+
+    private fun setSortMode(mode: String) {
+        AppManager.mRemarkSharedPreferences.edit { putString("SortMode|$userID", mode) }
+    }
+
+    private fun sortedCopy(items: List<AppInfo>): List<AppInfo> {
+        val mode = sortMode()
+        if (mode == "manual" || items.size < 2) return items
+        val ctx = context ?: return items
+        fun identityOf(info: AppInfo) =
+            if (InviteCode.isMuseClone(info.packageName, info.name))
+                MuseIdentity.cached(ctx, userID, info.userId, info.packageName) else null
+        return when (mode) {
+            "usage" -> {
+                val key = items.associateWith { info ->
+                    DiehaoUsage.resolveAccount(ctx, userID, info.userId, info.packageName, identityOf(info))
+                        ?.usedPct?.takeIf { it >= 0 } ?: Int.MAX_VALUE
+                }
+                items.sortedWith(
+                    compareBy<AppInfo> { key[it] }.thenBy { it.name.toLowerCase() }
+                )
+            }
+            "account" -> {
+                val key = items.associateWith { info ->
+                    val id = identityOf(info)
+                    val k = id?.email ?: id?.username ?: id?.name
+                        ?: DiehaoUsage.resolveAccount(ctx, userID, info.userId, info.packageName, id)
+                            ?.emailMasked
+                    if (k.isNullOrBlank()) "\uFFFF" else k.toLowerCase()
+                }
+                items.sortedWith(
+                    compareBy<AppInfo> { key[it] }.thenBy { it.name.toLowerCase() }
+                )
+            }
+            "name" -> items.sortedBy { it.name.toLowerCase() }
+            else -> items
+        }
+    }
+
+    /** 排列方式：右上角 ⋮ 里选，按空间记住。 */
+    fun showSortDialog() {
+        if (!isAdded) return
+        val modes = listOf("manual", "usage", "account", "name")
+        val labels = arrayOf(
+            getString(R.string.sort_manual),
+            getString(R.string.sort_by_usage),
+            getString(R.string.sort_by_account),
+            getString(R.string.sort_by_name)
+        )
+        val checked = modes.indexOf(sortMode()).let { if (it < 0) 0 else it }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.sort_apps)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                setSortMode(modes[which])
+                viewModel.getInstalledApps(userID)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     /** 强制重扫本页 Muse 分身的账号身份（给 ⋮ 菜单的“刷新额度”用，刚登录完立刻认）。 */

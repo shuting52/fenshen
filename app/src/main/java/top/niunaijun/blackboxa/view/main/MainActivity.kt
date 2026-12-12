@@ -1,6 +1,10 @@
 package top.niunaijun.blackboxa.view.main
 
+import android.Manifest
 import android.app.Dialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -24,7 +28,10 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.view.menu.MenuBuilder
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import top.niunaijun.blackboxa.app.CloneEscape
 import androidx.core.content.FileProvider
 import java.io.File
@@ -639,9 +646,32 @@ class MainActivity : LoadingActivity() {
         menu.add(0, R.id.fake_location, 0, getString(R.string.fake_location))
         menu.add(0, R.id.main_refresh_process, 0, getString(R.string.refresh_process))
         menu.add(0, R.id.main_refresh_usage, 0, getString(R.string.refresh_usage))
+        menu.add(0, R.id.main_sort, 0, getString(R.string.sort_apps))
+        menu.add(0, R.id.main_mic_permission, 0, getString(R.string.mic_permission))
+        menu.add(0, R.id.main_crash_log, 0, getString(R.string.crash_log))
         menu.add(0, R.id.main_check_update, 0, getString(R.string.check_update))
         menu.add(0, R.id.main_delete_space, 0, getString(R.string.delete_space))
         SakugaMenu.show(anchor, menu) { item -> onOptionsItemSelected(item) }
+    }
+
+    /** 崩溃日志：分身里闪退的堆栈也记在这里，复制出来就能定位。 */
+    private fun showCrashLogDialog() {
+        val text = try {
+            val f = CrashLog.file()
+            if (f != null && f.exists()) f.readText().takeLast(8000) else ""
+        } catch (e: Exception) {
+            ""
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.crash_log)
+            .setMessage(if (text.isBlank()) getString(R.string.crash_log_empty) else text)
+            .setPositiveButton(R.string.copy) { _, _ ->
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("crash", text))
+                toast(R.string.copied)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     /** 更新内容按 增加 / 优化 / 删除 三段排：三个小标题加粗，其余原样；没有三段的老版本说明直接原样显示。 */
@@ -698,6 +728,27 @@ class MainActivity : LoadingActivity() {
                         frag?.refreshApps()
                     }
                 }
+            }
+
+            R.id.main_sort -> {
+                fragmentList.getOrNull(viewBinding.viewPager.currentItem)?.showSortDialog()
+            }
+
+            R.id.main_mic_permission -> {
+                // 分身里点语音要麦克风：权限记在宿主头上，先在这里开好，分身里就不再弹框/闪退
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    toast(R.string.mic_granted)
+                } else {
+                    ActivityCompat.requestPermissions(
+                        this, arrayOf(Manifest.permission.RECORD_AUDIO), 1001
+                    )
+                }
+            }
+
+            R.id.main_crash_log -> {
+                showCrashLogDialog()
             }
 
             R.id.main_check_update -> {

@@ -35,6 +35,17 @@
     <string name="app_set_invite">設定邀請碼</string>
     <string name="app_link_usage">關聯疊號賬號</string>
     <string name="refresh_usage">刷新額度</string>
+    <string name="sort_apps">排列</string>
+    <string name="sort_manual">手動順序</string>
+    <string name="sort_by_usage">按用量排（已用少在前）</string>
+    <string name="sort_by_account">按帳號排</string>
+    <string name="sort_by_name">按名字排</string>
+    <string name="mic_permission">麥克風權限</string>
+    <string name="mic_granted">麥克風權限已開啟</string>
+    <string name="crash_log">崩潰日誌</string>
+    <string name="crash_log_empty">暫無崩潰記錄</string>
+    <string name="copy">複製</string>
+    <string name="copied">已複製</string>
     <string name="usage_fetching">正在拉取疊號數據，稍後再試</string>
     <string name="usage_refresh_failed">拉取失敗，檢查網絡後重試</string>
     <string name="usage_refreshed">額度已更新</string>

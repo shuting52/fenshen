@@ -116,6 +116,17 @@ object DiehaoUsage {
         }
     }
 
+    /** 这个分身对应叠号哪个账号：手动关联优先，其次身份邮箱自动匹配，其次 meta id 绑定。 */
+    fun resolveAccount(
+        context: Context, spaceId: Int, realUserId: Int, packageName: String,
+        identity: MuseIdentity.Identity?
+    ): Account? =
+        accountFor(context, spaceId, realUserId, packageName)
+            ?: identity?.email?.let { accountByEmail(context, it) }
+            ?: identity?.metaAccountId?.let { meta ->
+                getMetaBindSha(context, meta)?.let { accountBySha(context, it) }
+            }
+
     /**
      * 拉取并缓存。force=true 跳过 1 小时节流。onDone 在后台线程回调，
      * 调用方自己回到主线程再刷新列表。

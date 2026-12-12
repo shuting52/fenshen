@@ -95,12 +95,7 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
             val identity = if (isMuse)
                 MuseIdentity.cached(itemView.context, spaceId, item.userId, item.packageName) else null
             val account = if (!isMuse) null else
-                DiehaoUsage.accountFor(itemView.context, spaceId, item.userId, item.packageName)
-                    ?: identity?.email?.let { DiehaoUsage.accountByEmail(itemView.context, it) }
-                    ?: identity?.metaAccountId?.let { meta ->
-                        DiehaoUsage.getMetaBindSha(itemView.context, meta)
-                            ?.let { DiehaoUsage.accountBySha(itemView.context, it) }
-                    }
+                DiehaoUsage.resolveAccount(itemView.context, spaceId, item.userId, item.packageName, identity)
             binding.name.text = identity?.email ?: identity?.username ?: identity?.name
                 ?: account?.emailMasked?.takeIf { it.isNotBlank() } ?: item.name
             if (isMuse) {

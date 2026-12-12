@@ -45,6 +45,17 @@
     <string name="app_set_invite">Set invite code</string>
     <string name="app_link_usage">Link diehao account</string>
     <string name="refresh_usage">Refresh usage</string>
+    <string name="sort_apps">Sort</string>
+    <string name="sort_manual">Manual order</string>
+    <string name="sort_by_usage">By usage (least used first)</string>
+    <string name="sort_by_account">By account</string>
+    <string name="sort_by_name">By name</string>
+    <string name="mic_permission">Microphone permission</string>
+    <string name="mic_granted">Microphone permission is on</string>
+    <string name="crash_log">Crash log</string>
+    <string name="crash_log_empty">No crashes recorded</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
     <string name="usage_fetching">Fetching diehao data, try again shortly</string>
     <string name="usage_refresh_failed">Refresh failed, check network and retry</string>
     <string name="usage_refreshed">Usage updated</string>

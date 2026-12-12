@@ -29,6 +29,21 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/main_sort"
+        android:title="@string/sort_apps"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/main_mic_permission"
+        android:title="@string/mic_permission"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/main_crash_log"
+        android:title="@string/crash_log"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/main_check_update"
         android:title="@string/check_update"
         app:showAsAction="never" />
