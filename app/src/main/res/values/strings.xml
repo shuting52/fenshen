@@ -50,6 +50,8 @@
     <string name="sort_by_usage">By usage (least used first)</string>
     <string name="sort_by_account">By account</string>
     <string name="sort_by_name">By name</string>
+    <string name="view_grid">Grid view</string>
+    <string name="view_list">List view</string>
     <string name="mic_permission">Microphone permission</string>
     <string name="mic_granted">Microphone permission is on</string>
     <string name="crash_log">Crash log</string>

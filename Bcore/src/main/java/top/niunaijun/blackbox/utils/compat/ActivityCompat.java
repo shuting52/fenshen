@@ -29,7 +29,42 @@ import top.niunaijun.blackbox.utils.DrawableUtils;
  */
 public class ActivityCompat {
 
+    /** 诊断：分身里按返回键退出的定位日志，写进宿主崩溃日志文件。 */
+    private static void bread(String msg) {
+        try {
+            Context host = top.niunaijun.blackbox.BlackBoxCore.getContext();
+            if (host == null) return;
+            java.io.File dir = host.getExternalFilesDir(null);
+            if (dir == null) return;
+            java.io.File f = new java.io.File(dir, "fenshen-crash.log");
+            if (f.length() > 256 * 1024) f.delete();
+            String ts = new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.getDefault())
+                    .format(new java.util.Date());
+            java.io.FileWriter w = new java.io.FileWriter(f, true);
+            w.write(ts + " " + msg + "\n");
+            w.close();
+        } catch (Throwable ignore) {
+        }
+    }
+
     public static void fix(Activity activity) {
+        bread("guest activity " + activity.getClass().getName()
+                + " taskRoot=" + activity.isTaskRoot()
+                + " user=" + BActivityThread.getUserId());
+        try {
+            activity.getWindow().getDecorView().setOnKeyListener(new android.view.View.OnKeyListener() {
+                @Override
+                public boolean onKey(android.view.View v, int keyCode, android.view.KeyEvent event) {
+                    if (keyCode == android.view.KeyEvent.KEYCODE_BACK
+                            && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        bread("guest BACK in " + activity.getClass().getName()
+                                + " taskRoot=" + activity.isTaskRoot());
+                    }
+                    return false;
+                }
+            });
+        } catch (Throwable ignore) {
+        }
         // mContentResolver
         BRActivity.get(activity).mActivityInfo();
 

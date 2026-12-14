@@ -31,6 +31,9 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
 
     /** 批量删除：多选模式 + 已选中的分身（包名|用户 id） */
     var selectMode: Boolean = false
+
+    /** 列表行（账号信息看全）还是宫格卡（截断但一屏多） */
+    var listMode: Boolean = true
     val selected: MutableSet<String> = mutableSetOf()
     var onSelectionChanged: (() -> Unit)? = null
 
@@ -38,7 +41,8 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
     fun selectionKey(item: AppInfo): String = "${item.packageName}|${item.userId}"
 
     override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
-        return AppsVH(inflate(R.layout.item_app,parent))
+        // 两个布局 id 完全一致，同一套 binding 都能绑
+        return AppsVH(inflate(if (listMode) R.layout.item_app_list else R.layout.item_app, parent))
     }
 
 

@@ -49,6 +49,8 @@
     <string name="sort_by_usage">按用量排（已用少在前）</string>
     <string name="sort_by_account">按账号排</string>
     <string name="sort_by_name">按名字排</string>
+    <string name="view_grid">宫格视图</string>
+    <string name="view_list">列表视图</string>
     <string name="mic_permission">麦克风权限</string>
     <string name="mic_granted">麦克风权限已开启</string>
     <string name="crash_log">崩溃日志</string>

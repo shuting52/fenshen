@@ -40,6 +40,8 @@
     <string name="sort_by_usage">按用量排（已用少在前）</string>
     <string name="sort_by_account">按帳號排</string>
     <string name="sort_by_name">按名字排</string>
+    <string name="view_grid">宮格視圖</string>
+    <string name="view_list">列表視圖</string>
     <string name="mic_permission">麥克風權限</string>
     <string name="mic_granted">麥克風權限已開啟</string>
     <string name="crash_log">崩潰日誌</string>

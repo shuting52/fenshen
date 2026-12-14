@@ -412,6 +412,12 @@ public class BActivityThread extends IBActivityThread.Stub {
             AppInstrumentation.get().callApplicationOnCreate(application);
             onAfterApplicationOnCreate(packageName, processName, application);
 
+            // libxposed API 102 模块界面靠 IXposedService 与框架通信：provider 与
+            // Application 都就绪后，把 service binder 投递给模块 App（后台线程，
+            // 失败只打日志）
+            top.niunaijun.blackbox.xposed.XposedServiceImpl.deliverIfModuleApp(
+                    packageName, applicationInfo, bindData.providers, application);
+
             HookManager.get().checkEnv(HCallbackProxy.class);
         } catch (Exception e) {
             e.printStackTrace();

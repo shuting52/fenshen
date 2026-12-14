@@ -1,5 +1,6 @@
 package top.niunaijun.blackboxa.view.apps
 
+import android.content.Context
 import android.graphics.Point
 import android.widget.EditText
 import android.os.Bundle
@@ -14,6 +15,7 @@ import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import cbfg.rvadapter.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
@@ -104,14 +106,14 @@ class AppsFragment : Fragment() {
             RVAdapter<AppInfo>(requireContext(), appsAdapter).bind(viewBinding.recyclerView)
 
         viewBinding.recyclerView.adapter = mAdapter
-        viewBinding.recyclerView.layoutManager = GridLayoutManager(requireContext(), 4)
+        applyLayoutMode()
 
-        val touchCallBack = AppsTouchCallBack { from, to ->
+        val touchCallBack = AppsTouchCallBack({ from, to ->
             // 手动拖了就回到手动顺序，所见即所存
             setSortMode("manual")
             onItemMove(from, to)
             viewModel.updateSortLiveData.postValue(true)
-        }
+        }, { listModePref() })
 
         val itemTouchHelper = ItemTouchHelper(touchCallBack)
         itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
@@ -361,6 +363,7 @@ class AppsFragment : Fragment() {
 
             if (it != null) {
                 mAdapter.setItems(sortedCopy(it))
+                writeTaskLabels(it)
                 // 自动认账号：后台扫每个 Muse 分身的明文身份，认出来就刷新卡片（缓存新鲜自动跳过）
                 context?.let { ctx ->
                     for (info in it) {
@@ -483,6 +486,54 @@ class AppsFragment : Fragment() {
     fun refreshApps() {
         if (!isAdded) return
         viewModel.getInstalledApps(userID)
+    }
+
+    // 列表/宫格：默认列表，账号邮箱和额度能看全；宫格一屏看得多但会截断
+    private fun listModePref(): Boolean =
+        AppManager.mRemarkSharedPreferences.getBoolean("ListMode", true)
+
+    fun applyLayoutMode() {
+        val list = listModePref()
+        appsAdapter.listMode = list
+        viewBinding.recyclerView.layoutManager =
+            if (list) LinearLayoutManager(requireContext())
+            else GridLayoutManager(requireContext(), 4)
+        // 换布局要重建 ViewHolder，先摘下再挂回
+        viewBinding.recyclerView.adapter = null
+        viewBinding.recyclerView.adapter = mAdapter
+    }
+
+    fun toggleViewMode() {
+        AppManager.mRemarkSharedPreferences.edit { putBoolean("ListMode", !listModePref()) }
+        applyLayoutMode()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (this::appsAdapter.isInitialized && appsAdapter.listMode != listModePref()) {
+            applyLayoutMode()
+        }
+    }
+
+    /** 后台任务卡标题：把每个分身的账号/名字写给 Bcore，任务卡显“淑婷分身·账号”不再是 [B1003]Muse。 */
+    private fun writeTaskLabels(items: List<AppInfo>) {
+        val ctx = context ?: return
+        try {
+            val editor = ctx.getSharedPreferences("TaskLabels", Context.MODE_PRIVATE).edit()
+            for (info in items) {
+                val isMuse = InviteCode.isMuseClone(info.packageName, info.name)
+                val identity = if (isMuse)
+                    MuseIdentity.cached(ctx, userID, info.userId, info.packageName) else null
+                val account = if (isMuse)
+                    DiehaoUsage.resolveAccount(ctx, userID, info.userId, info.packageName, identity)
+                else null
+                val title = identity?.email ?: identity?.username ?: identity?.name
+                    ?: account?.emailMasked?.takeIf { it.isNotBlank() } ?: info.name
+                editor.putString("${info.userId}|${info.packageName}", title)
+            }
+            editor.apply()
+        } catch (e: Exception) {
+        }
     }
 
     // 排列：手动顺序（拖拽保存的）/ 按用量 / 按账号 / 按名字，按空间记住

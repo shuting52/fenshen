@@ -1,6 +1,5 @@
 package top.niunaijun.blackbox.xposed;
 
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -10,7 +9,6 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.io.File;
 import java.io.FileNotFoundException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
@@ -137,43 +135,21 @@ public class XposedInterfaceImpl implements XposedInterface {
     @NonNull
     @Override
     public SharedPreferences getRemotePreferences(@NonNull String group) {
-        // BlackBox 是内嵌框架：远端配置落在宿主私有目录的 SharedPreferences 里，
-        // 只有容器进程内可访问，模块 App 自身（libxposed/service）暂不打通
-        String name = "xposed_remote_" + mModulePackage + "_" + sanitizeName(group);
-        return BlackBoxCore.getContext().getSharedPreferences(name, Context.MODE_PRIVATE);
+        // 与模块界面一侧（XposedServiceImpl）共用 XposedRemoteStore 同一份存储，
+        // 界面推的配置在这里读到
+        return XposedRemoteStore.getPreferences(mModulePackage, group);
     }
 
     @NonNull
     @Override
     public String[] listRemoteFiles() {
-        String[] files = remoteDir().list();
-        return files != null ? files : new String[0];
+        return XposedRemoteStore.listRemoteFiles(mModulePackage);
     }
 
     @NonNull
     @Override
     public ParcelFileDescriptor openRemoteFile(@NonNull String name) throws FileNotFoundException {
-        if (!isValidFileName(name)) {
-            throw new FileNotFoundException("Illegal remote file name: " + name);
-        }
-        File file = new File(remoteDir(), name);
-        if (!file.isFile()) {
-            throw new FileNotFoundException("Remote file not found: " + name);
-        }
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
-    }
-
-    private File remoteDir() {
-        return new File(BlackBoxCore.getContext().getApplicationInfo().dataDir, "xposed_remote/" + mModulePackage);
-    }
-
-    private static String sanitizeName(String group) {
-        return group == null || group.isEmpty() ? "default" : group.replaceAll("[^a-zA-Z0-9_.-]", "_");
-    }
-
-    private static boolean isValidFileName(String name) {
-        return name != null && !name.isEmpty() && !name.contains("/") && !name.contains("\\")
-                && !".".equals(name) && !"..".equals(name);
+        return XposedRemoteStore.openRemoteFile(mModulePackage, name);
     }
 
     private static final class Entry {

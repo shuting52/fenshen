@@ -647,6 +647,9 @@ class MainActivity : LoadingActivity() {
         menu.add(0, R.id.main_refresh_process, 0, getString(R.string.refresh_process))
         menu.add(0, R.id.main_refresh_usage, 0, getString(R.string.refresh_usage))
         menu.add(0, R.id.main_sort, 0, getString(R.string.sort_apps))
+        val listMode = AppManager.mRemarkSharedPreferences.getBoolean("ListMode", true)
+        menu.add(0, R.id.main_view_mode, 0,
+            getString(if (listMode) R.string.view_grid else R.string.view_list))
         menu.add(0, R.id.main_mic_permission, 0, getString(R.string.mic_permission))
         menu.add(0, R.id.main_crash_log, 0, getString(R.string.crash_log))
         menu.add(0, R.id.main_check_update, 0, getString(R.string.check_update))
@@ -732,6 +735,10 @@ class MainActivity : LoadingActivity() {
 
             R.id.main_sort -> {
                 fragmentList.getOrNull(viewBinding.viewPager.currentItem)?.showSortDialog()
+            }
+
+            R.id.main_view_mode -> {
+                fragmentList.getOrNull(viewBinding.viewPager.currentItem)?.toggleViewMode()
             }
 
             R.id.main_mic_permission -> {

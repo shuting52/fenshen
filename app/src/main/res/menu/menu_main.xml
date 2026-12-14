@@ -34,6 +34,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/main_view_mode"
+        android:title="@string/view_grid"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/main_mic_permission"
         android:title="@string/mic_permission"
         app:showAsAction="never" />

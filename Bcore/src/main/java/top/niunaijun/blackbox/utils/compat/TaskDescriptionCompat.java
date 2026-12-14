@@ -33,7 +33,21 @@ public class TaskDescriptionCompat {
     }
 
     public static String getTaskDescriptionLabel(int userId, CharSequence label) {
-        return String.format(Locale.CHINA, "[B%d]%s", userId, label);
+        // 后台任务卡显“淑婷分身·账号/分身名”，不再是 [B1003]Muse 这种内部编号。
+        // 账号名由宿主 App 写进 TaskLabels（key: userId|packageName），读不到就退回应用名。
+        String name = null;
+        try {
+            Context host = BlackBoxCore.getContext();
+            if (host != null) {
+                name = host.getSharedPreferences("TaskLabels", Context.MODE_PRIVATE)
+                        .getString(userId + "|" + BActivityThread.getAppPackageName(), null);
+            }
+        } catch (Throwable ignore) {
+        }
+        if (name == null || name.isEmpty()) {
+            name = label == null ? "" : label.toString();
+        }
+        return name.isEmpty() ? "淑婷分身" : "淑婷分身·" + name;
     }
 
     private static CharSequence getApplicationLabel() {
