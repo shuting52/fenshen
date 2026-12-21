@@ -29,13 +29,23 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/main_style"
+        android:title="@string/display_style"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/main_sort"
         android:title="@string/sort_apps"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/main_view_mode"
-        android:title="@string/view_grid"
+        android:id="@+id/main_layout"
+        android:title="@string/display_layout"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/main_size"
+        android:title="@string/display_size"
         app:showAsAction="never" />
 
     <item

@@ -34,6 +34,12 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
 
     /** 列表行（账号信息看全）还是宫格卡（截断但一屏多） */
     var listMode: Boolean = true
+
+    /** 卡片风格：sakuga 漫画 / plain 简洁 / dark 深色 */
+    var cardStyle: String = "sakuga"
+
+    /** 图标尺寸：small / medium / large */
+    var iconSize: String = "medium"
     val selected: MutableSet<String> = mutableSetOf()
     var onSelectionChanged: (() -> Unit)? = null
 
@@ -71,10 +77,10 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
             binding.invite.visibility = View.VISIBLE
             binding.invite.text = InviteCode.displayText(itemView.context, code, remaining)
             binding.invite.setTextColor(
-                ContextCompat.getColor(
-                    itemView.context,
-                    if (InviteCode.isFull(remaining)) R.color.acc else R.color.dim
-                )
+                if (InviteCode.isFull(remaining))
+                    ContextCompat.getColor(itemView.context, R.color.acc)
+                else if (cardStyle == "dark") android.graphics.Color.parseColor("#B8B3FF")
+                else ContextCompat.getColor(itemView.context, R.color.dim)
             )
             binding.invite.setOnClickListener {
                 val clean = code?.trim()
@@ -86,11 +92,46 @@ class AppsAdapter(private val spaceId: Int) : RVHolderFactory() {
             }
         }
 
+        /** 风格 + 尺寸：卡片背景、文字颜色、图标大小、名字字号，按 ⋮ 里的设置套。 */
+        private fun applyDisplayStyle() {
+            val dark = cardStyle == "dark"
+            itemView.setBackgroundResource(
+                when (cardStyle) {
+                    "plain" -> R.drawable.bg_card_plain
+                    "dark" -> R.drawable.bg_card_dark
+                    else -> R.drawable.bg_sakuga_card
+                }
+            )
+            val nameColor = if (dark) android.graphics.Color.WHITE
+                else ContextCompat.getColor(itemView.context, R.color.primary_text)
+            val dimColor = if (dark) android.graphics.Color.parseColor("#B8B3FF")
+                else ContextCompat.getColor(itemView.context, R.color.dim)
+            binding.name.setTextColor(nameColor)
+            binding.quotaText.setTextColor(dimColor)
+            binding.quotaText2.setTextColor(dimColor)
+            val density = itemView.resources.displayMetrics.density
+            val iconDp = when (iconSize) {
+                "small" -> 40
+                "large" -> if (listMode) 64 else 56
+                else -> if (listMode) 52 else 48
+            }
+            val lp = binding.icon.layoutParams
+            lp.width = (iconDp * density).toInt()
+            lp.height = (iconDp * density).toInt()
+            binding.icon.layoutParams = lp
+            binding.name.textSize = when (iconSize) {
+                "small" -> if (listMode) 13f else 11f
+                "large" -> if (listMode) 17f else 14f
+                else -> if (listMode) 15f else 12f
+            }
+        }
+
         override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
             if (!firstBindLogged) {
                 firstBindLogged = true
                 CrashLog.bread("AppsAdapter first bind ${item.packageName}")
             }
+            applyDisplayStyle()
             binding.icon.setImageDrawable(item.icon)
             // 自动认账号：读分身数据里的明文身份，认出来标题就显账号信息，不再是 Muse1；
             // 没登录的分身认不出来，只显分身名，什么空行都不显。

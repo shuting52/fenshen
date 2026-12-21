@@ -44,7 +44,7 @@
     <string name="app_set_invite">设置邀请码</string>
     <string name="app_link_usage">关联叠号账号</string>
     <string name="refresh_usage">刷新额度</string>
-    <string name="sort_apps">排列</string>
+    <string name="sort_apps">排序</string>
     <string name="sort_manual">手动顺序</string>
     <string name="sort_by_usage">按用量排（已用少在前）</string>
     <string name="sort_by_account">按账号排</string>
@@ -148,4 +148,17 @@
     <string name="clone_escape_text">点一下回到分身首页</string>
     <string name="clone_escape_stop">停止分身</string>
     <string name="clone_escape_stopped">分身已停止</string>
+    <string name="display_style">风格</string>
+    <string name="display_layout">布局</string>
+    <string name="display_size">尺寸</string>
+    <string name="style_sakuga">漫画</string>
+    <string name="style_plain">简洁</string>
+    <string name="style_dark">深色</string>
+    <string name="layout_list">列表</string>
+    <string name="layout_grid3">宫格 3 列</string>
+    <string name="layout_grid4">宫格 4 列</string>
+    <string name="layout_grid5">宫格 5 列</string>
+    <string name="size_small">小</string>
+    <string name="size_medium">中</string>
+    <string name="size_large">大</string>
 </resources>

@@ -35,7 +35,7 @@
     <string name="app_set_invite">設定邀請碼</string>
     <string name="app_link_usage">關聯疊號賬號</string>
     <string name="refresh_usage">刷新額度</string>
-    <string name="sort_apps">排列</string>
+    <string name="sort_apps">排序</string>
     <string name="sort_manual">手動順序</string>
     <string name="sort_by_usage">按用量排（已用少在前）</string>
     <string name="sort_by_account">按帳號排</string>
@@ -120,4 +120,17 @@
     <string name="disable_gms">禁用服務</string>
     <string name="disable_gms_hint">清除當前的穀歌服務環境？ 穀歌服務數據將被清除。</string>
     <string name="no_gms">現時，手機上沒有穀歌服務環境。</string>
+    <string name="display_style">風格</string>
+    <string name="display_layout">佈局</string>
+    <string name="display_size">尺寸</string>
+    <string name="style_sakuga">漫畫</string>
+    <string name="style_plain">簡潔</string>
+    <string name="style_dark">深色</string>
+    <string name="layout_list">列表</string>
+    <string name="layout_grid3">宮格 3 列</string>
+    <string name="layout_grid4">宮格 4 列</string>
+    <string name="layout_grid5">宮格 5 列</string>
+    <string name="size_small">小</string>
+    <string name="size_medium">中</string>
+    <string name="size_large">大</string>
 </resources>

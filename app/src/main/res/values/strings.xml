@@ -151,4 +151,17 @@
     <string name="clone_escape_text">点一下回到分身首页</string>
     <string name="clone_escape_stop">停止分身</string>
     <string name="clone_escape_stopped">分身已停止</string>
+    <string name="display_style">Style</string>
+    <string name="display_layout">Layout</string>
+    <string name="display_size">Size</string>
+    <string name="style_sakuga">Comic</string>
+    <string name="style_plain">Plain</string>
+    <string name="style_dark">Dark</string>
+    <string name="layout_list">List</string>
+    <string name="layout_grid3">Grid 3 columns</string>
+    <string name="layout_grid4">Grid 4 columns</string>
+    <string name="layout_grid5">Grid 5 columns</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
 </resources>

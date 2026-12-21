@@ -113,7 +113,7 @@ class AppsFragment : Fragment() {
             setSortMode("manual")
             onItemMove(from, to)
             viewModel.updateSortLiveData.postValue(true)
-        }, { listModePref() })
+        }, { layoutModePref() == "list" })
 
         val itemTouchHelper = ItemTouchHelper(touchCallBack)
         itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
@@ -488,31 +488,111 @@ class AppsFragment : Fragment() {
         viewModel.getInstalledApps(userID)
     }
 
-    // 列表/宫格：默认列表，账号邮箱和额度能看全；宫格一屏看得多但会截断
-    private fun listModePref(): Boolean =
-        AppManager.mRemarkSharedPreferences.getBoolean("ListMode", true)
+    // 显示设置（⋮ 里：风格/排序/布局/尺寸），全局记住
+    // 布局：list 列表 / grid3 / grid4 / grid5 宫格；旧版 ListMode 布尔自动迁移
+    private fun layoutModePref(): String {
+        val saved = AppManager.mRemarkSharedPreferences.getString("LayoutMode", null)
+        if (!saved.isNullOrBlank()) return saved
+        return if (AppManager.mRemarkSharedPreferences.getBoolean("ListMode", true)) "list" else "grid4"
+    }
+
+    private fun cardStylePref(): String =
+        AppManager.mRemarkSharedPreferences.getString("CardStyle", "sakuga") ?: "sakuga"
+
+    private fun iconSizePref(): String =
+        AppManager.mRemarkSharedPreferences.getString("IconSize", "medium") ?: "medium"
+
+    private fun displaySignature(): String =
+        layoutModePref() + "|" + cardStylePref() + "|" + iconSizePref()
+
+    private var appliedSignature: String = ""
 
     fun applyLayoutMode() {
-        val list = listModePref()
-        appsAdapter.listMode = list
-        viewBinding.recyclerView.layoutManager =
-            if (list) LinearLayoutManager(requireContext())
-            else GridLayoutManager(requireContext(), 4)
+        val mode = layoutModePref()
+        appsAdapter.listMode = mode == "list"
+        appsAdapter.cardStyle = cardStylePref()
+        appsAdapter.iconSize = iconSizePref()
+        viewBinding.recyclerView.layoutManager = when (mode) {
+            "grid3" -> GridLayoutManager(requireContext(), 3)
+            "grid5" -> GridLayoutManager(requireContext(), 5)
+            "grid4" -> GridLayoutManager(requireContext(), 4)
+            else -> LinearLayoutManager(requireContext())
+        }
         // 换布局要重建 ViewHolder，先摘下再挂回
         viewBinding.recyclerView.adapter = null
         viewBinding.recyclerView.adapter = mAdapter
-    }
-
-    fun toggleViewMode() {
-        AppManager.mRemarkSharedPreferences.edit { putBoolean("ListMode", !listModePref()) }
-        applyLayoutMode()
+        appliedSignature = displaySignature()
     }
 
     override fun onResume() {
         super.onResume()
-        if (this::appsAdapter.isInitialized && appsAdapter.listMode != listModePref()) {
+        if (this::appsAdapter.isInitialized && appliedSignature != displaySignature()) {
             applyLayoutMode()
         }
+    }
+
+    /** 风格：漫画 / 简洁 / 深色卡片。 */
+    fun showStyleDialog() {
+        if (!isAdded) return
+        val modes = listOf("sakuga", "plain", "dark")
+        val labels = arrayOf(
+            getString(R.string.style_sakuga),
+            getString(R.string.style_plain),
+            getString(R.string.style_dark)
+        )
+        val checked = modes.indexOf(cardStylePref()).let { if (it < 0) 0 else it }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.display_style)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                AppManager.mRemarkSharedPreferences.edit { putString("CardStyle", modes[which]) }
+                applyLayoutMode()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** 布局：列表 / 宫格 3 列 / 4 列 / 5 列。 */
+    fun showLayoutDialog() {
+        if (!isAdded) return
+        val modes = listOf("list", "grid3", "grid4", "grid5")
+        val labels = arrayOf(
+            getString(R.string.layout_list),
+            getString(R.string.layout_grid3),
+            getString(R.string.layout_grid4),
+            getString(R.string.layout_grid5)
+        )
+        val checked = modes.indexOf(layoutModePref()).let { if (it < 0) 0 else it }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.display_layout)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                AppManager.mRemarkSharedPreferences.edit { putString("LayoutMode", modes[which]) }
+                applyLayoutMode()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** 尺寸：图标和名字 小 / 中 / 大。 */
+    fun showSizeDialog() {
+        if (!isAdded) return
+        val modes = listOf("small", "medium", "large")
+        val labels = arrayOf(
+            getString(R.string.size_small),
+            getString(R.string.size_medium),
+            getString(R.string.size_large)
+        )
+        val checked = modes.indexOf(iconSizePref()).let { if (it < 0) 1 else it }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.display_size)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                AppManager.mRemarkSharedPreferences.edit { putString("IconSize", modes[which]) }
+                applyLayoutMode()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     /** 后台任务卡标题：把每个分身的账号/名字写给 Bcore，任务卡显“淑婷分身·账号”不再是 [B1003]Muse。 */
