@@ -110,6 +110,52 @@ public class ActivityCompat {
         // mContentResolver
         BRActivity.get(activity).mActivityInfo();
 
+        // Muse 分身顶部多一条写着 Muse 的杠：主 App 没有，是分身里冒出来的标题栏。
+        // 只对 Muse 包隐藏平台/支持库 ActionBar，并记日志确认杠的来源。
+        try {
+            if ("com.facebook.aura".equals(BActivityThread.getAppPackageName())) {
+                StringBuilder ab = new StringBuilder("guest actionbar ");
+                android.app.ActionBar platformBar = activity.getActionBar();
+                ab.append("platform=").append(platformBar != null);
+                if (platformBar != null) {
+                    ab.append(" showing=").append(platformBar.isShowing());
+                    platformBar.hide();
+                }
+                try {
+                    java.lang.reflect.Method m = activity.getClass().getMethod("getSupportActionBar");
+                    Object supportBar = m.invoke(activity);
+                    ab.append(" support=").append(supportBar != null);
+                    if (supportBar != null) {
+                        supportBar.getClass().getMethod("hide").invoke(supportBar);
+                    }
+                } catch (Throwable ignore) {
+                    ab.append(" support=none");
+                }
+                bread(ab.toString());
+                // fix() 在 onCreate 之前跑，标题栏可能还没建出来，延迟再藏一次
+                activity.getWindow().getDecorView().postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            android.app.ActionBar bar = activity.getActionBar();
+                            if (bar != null && bar.isShowing()) bar.hide();
+                            try {
+                                java.lang.reflect.Method m2 =
+                                        activity.getClass().getMethod("getSupportActionBar");
+                                Object sb2 = m2.invoke(activity);
+                                if (sb2 != null) {
+                                    sb2.getClass().getMethod("hide").invoke(sb2);
+                                }
+                            } catch (Throwable ignore) {
+                            }
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                }, 600);
+            }
+        } catch (Throwable ignore) {
+        }
+
         Context baseContext = activity.getBaseContext();
         try {
             TypedArray typedArray = activity.obtainStyledAttributes((BRRstyleable.get().Window()));

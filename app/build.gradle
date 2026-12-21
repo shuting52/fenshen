@@ -18,8 +18,8 @@ android {
         applicationId "mis.shuting.fensheng"
         minSdkVersion 21
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 69
-        versionName "2.3.54"
+        versionCode 70
+        versionName "2.3.55"
 
         flavorDimensions "BlackBox32"
     }
