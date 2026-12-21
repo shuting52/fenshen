@@ -118,6 +118,30 @@ public class ActivityCompat {
                         false);
                 if (showWallpaper) {
                     activity.getWindow().setBackgroundDrawable(WallpaperManager.getInstance(activity).getDrawable());
+                } else {
+                    // 代理 stub 主题 BTheme 的 windowBackground 是透明的，guest 自己没画满的
+                    // 区域会透出底下 activity（如 Muse 顶部卡片/头像压在页面上）。
+                    // 按 guest 主题的 windowBackground 恢复不透明背景，和真机一致；
+                    // guest 主题本身半透明的（弹窗类）不动。
+                    boolean translucent = typedArray.getBoolean(
+                            BRRstyleable.get().Window_windowIsTranslucent(), false);
+                    if (!translucent) {
+                        TypedArray bgArray = activity.obtainStyledAttributes(new int[]{
+                                android.R.attr.windowBackground,
+                                android.R.attr.colorBackground});
+                        try {
+                            Drawable bg = bgArray.getDrawable(0);
+                            if (bg != null) {
+                                activity.getWindow().setBackgroundDrawable(bg);
+                            } else {
+                                int color = bgArray.getColor(1, android.graphics.Color.WHITE);
+                                activity.getWindow().setBackgroundDrawable(
+                                        new android.graphics.drawable.ColorDrawable(color));
+                            }
+                        } finally {
+                            bgArray.recycle();
+                        }
+                    }
                 }
                 boolean fullscreen = typedArray.getBoolean(BRRstyleable.get().Window_windowFullscreen(), false);
                 if (fullscreen) {
