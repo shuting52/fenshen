@@ -51,6 +51,48 @@ public class ActivityCompat {
         bread("guest activity " + activity.getClass().getName()
                 + " taskRoot=" + activity.isTaskRoot()
                 + " user=" + BActivityThread.getUserId());
+        // 诊断：目标页顶部卡片错位，记录 guest 窗口边距/配置数值
+        try {
+            final android.view.View decor = activity.getWindow().getDecorView();
+            decor.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        android.content.res.Configuration cfg =
+                                activity.getResources().getConfiguration();
+                        StringBuilder sb = new StringBuilder("guest window ");
+                        sb.append(activity.getClass().getSimpleName());
+                        sb.append(" decor=").append(decor.getWidth()).append("x").append(decor.getHeight());
+                        sb.append(" densityDpi=").append(cfg.densityDpi);
+                        sb.append(" fontScale=").append(cfg.fontScale);
+                        sb.append(" screenDp=").append(cfg.screenWidthDp).append("x").append(cfg.screenHeightDp);
+                        sb.append(" smallestDp=").append(cfg.smallestScreenWidthDp);
+                        sb.append(" targetSdk=").append(activity.getApplicationInfo().targetSdkVersion);
+                        sb.append(" flags=0x").append(Integer.toHexString(
+                                activity.getWindow().getAttributes().flags));
+                        sb.append(" sysUiVis=0x").append(Integer.toHexString(decor.getSystemUiVisibility()));
+                        sb.append(" fitsSysWin=").append(decor.getFitsSystemWindows());
+                        if (Build.VERSION.SDK_INT >= 23) {
+                            android.view.WindowInsets in = decor.getRootWindowInsets();
+                            if (in != null) {
+                                sb.append(" insets L").append(in.getSystemWindowInsetLeft())
+                                        .append(" T").append(in.getSystemWindowInsetTop())
+                                        .append(" R").append(in.getSystemWindowInsetRight())
+                                        .append(" B").append(in.getSystemWindowInsetBottom());
+                                if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
+                                    sb.append(" cutoutT=").append(in.getDisplayCutout().getSafeInsetTop());
+                                }
+                            } else {
+                                sb.append(" insets=null");
+                            }
+                        }
+                        bread(sb.toString());
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }, 1000);
+        } catch (Throwable ignore) {
+        }
         try {
             activity.getWindow().getDecorView().setOnKeyListener(new android.view.View.OnKeyListener() {
                 @Override
